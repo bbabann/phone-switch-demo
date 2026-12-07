@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Switch phones in a blink</title>
+<style>
+  :root{--bg:#0b0b10;--fg:#fff;--mut:#9a9aa8;--acc:#5b8cff}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px 16px;
+    padding-bottom:max(24px,env(safe-area-inset-bottom));overflow:hidden}
+  h1{font-size:26px;line-height:1.2;text-align:center;letter-spacing:-.02em}
+  .sub{color:var(--mut);text-align:center;font-size:15px;line-height:1.5;margin-top:8px}
+  .stage{position:relative;width:170px;height:340px}
+  .phone{position:absolute;inset:0;border-radius:30px;border:3px solid #2a2a35;overflow:hidden;
+    transition:opacity .35s ease,transform .35s ease}
+  .old{background:#1b1b24;transform:rotate(-2deg)}
+  .new{background:linear-gradient(160deg,#6aa0ff,#b06bff);opacity:0;transform:scale(.96);border-color:#cfd8ff}
+  .stage.switched .old{opacity:0;transform:scale(.96) rotate(-2deg)}
+  .stage.switched .new{opacity:1;transform:none}
+  .stage.instant .phone{transition:none}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:34px 10px 10px}
+  .grid i{aspect-ratio:1;border-radius:8px;background:var(--c);opacity:.85}
+  .badge{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#ff8d8d;
+    background:#3a1f26;padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .new .grid i{background:rgba(255,255,255,.9);opacity:.95}
+  .new .badge{color:#fff;background:rgba(255,255,255,.25)}
+  .notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:50px;height:12px;border-radius:9px;background:#000;opacity:.0}
+  .hint{font-size:15px;text-align:center;line-height:1.55}
+  .hint b{color:var(--acc)}
+  button{font:inherit;background:transparent;color:var(--mut);border:1px solid #33333f;border-radius:99px;padding:10px 18px}
+  button:active{background:#1b1b24}
+  .log{font:11px ui-monospace,Menlo,monospace;color:#6b6b78;text-align:center;min-height:14px}
+  .done h1{color:#fff}
+</style>
+</head>
+<body>
+  <div>
+    <h1 id="title">Switch phones in a blink.</h1>
+    <p class="sub" id="sub">Lock your screen, or leave this page and come back.</p>
+  </div>
+
+  <div class="stage" id="stage" aria-live="polite">
+    <div class="phone old" aria-label="Old phone, full of photos and apps">
+      <span class="badge">Storage full</span>
+      <div class="grid" id="oldGrid"></div>
+    </div>
+    <div class="phone new" aria-label="New phone, everything already transferred">
+      <span class="badge">Everything is here</span>
+      <div class="grid" id="newGrid"></div>
+    </div>
+  </div>
+
+  <p class="hint" id="hint">Lock your screen for a second,<br>or <b>go to your Home Screen and come back.</b></p>
+  <button id="fallback" type="button">Can't try it? Tap here</button>
+  <button id="reset" type="button" hidden>Try again</button>
+  <p class="log" id="log"></p>
+
+<script>
+(function(){
+  var colors=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#38d9a9','#4dabf7','#9775fa','#f783ac'];
+  function fill(id){var g=document.getElementById(id),h='';
+    for(var i=0;i<20;i++)h+='<i style="--c:'+colors[i%colors.length]+'"></i>';g.innerHTML=h;}
+  fill('oldGrid');fill('newGrid');
+
+  var stage=document.getElementById('stage'),logEl=document.getElementById('log'),
+      fallback=document.getElementById('fallback'),reset=document.getElementById('reset'),
+      hint=document.getElementById('hint'),title=document.getElementById('title'),sub=document.getElementById('sub');
+  var leftAt=null,switched=false,MIN_AWAY=600;
+
+  function log(t){logEl.textContent=t;}
+
+  function showNew(instant,reason){
+    if(switched)return;switched=true;
+    if(instant)stage.classList.add('instant');
+    stage.classList.add('switched');
+    if(instant)requestAnimationFrame(function(){stage.classList.remove('instant');});
+    title.textContent='New phone. Same memories.';
+    sub.textContent='Everything came with you.';
+    hint.style.display='none';fallback.hidden=true;reset.hidden=false;
+    log('Switched via: '+reason);
+  }
+
+  function away(){if(leftAt===null)leftAt=Date.now();}
+  function back(reason){
+    if(leftAt===null||switched){leftAt=null;return;}
+    var ms=Date.now()-leftAt;leftAt=null;
+    if(ms>=MIN_AWAY)showNew(true,reason+' ('+ms+' ms away)');
+    else log('Too quick ('+ms+' ms) - stay away a little longer');
+  }
+
+  // Primary: Page Visibility (home screen, app switch, screen lock, tab switch)
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')away();else back('visibilitychange');
+  });
+  // Backup signals (iOS Safari sometimes fires these instead)
+  window.addEventListener('pagehide',away);
+  window.addEventListener('pageshow',function(){back('pageshow');});
+  window.addEventListener('blur',away);
+  window.addEventListener('focus',function(){back('focus');});
+
+  fallback.addEventListener('click',function(){showNew(false,'button');});
+  reset.addEventListener('click',function(){
+    switched=false;stage.classList.remove('switched');
+    title.textContent='Switch phones in a blink.';
+    sub.textContent='Lock your screen, or leave this page and come back.';
+    hint.style.display='';fallback.hidden=false;reset.hidden=true;log('');
+  });
+})();
+</script>
+</body>
+</html>
