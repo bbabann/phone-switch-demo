@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css"><title>Shake to switch</title>
+<style>.phone{transition:opacity .4s,transform .4s}.stage.done .old{opacity:0;transform:translateY(40px) rotate(8deg)}.stage.done .new{opacity:1}
+.stage.shaking{animation:sh .08s infinite alternate}@keyframes sh{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.grid i{transition:transform .6s ease-in,opacity .6s}.stage.done .old .grid i{transform:translateY(300px) rotate(40deg);opacity:0}
+.meter{width:200px;height:6px;border-radius:9px;background:#22222c;overflow:hidden}.meter div{height:100%;width:0;background:var(--acc)}</style></head><body>
+<a class="back" href="menu.html">&larr; All demos</a>
+<div><h1 id="t">Shake to switch.</h1><p class="sub" id="s">Tap the button, then shake your phone.</p></div>
+<div class="stage" id="stage"><div class="phone old" id="old"><span class="badge">Storage full</span><div class="grid"></div></div><div class="phone new" id="new"><span class="badge">Everything is here</span><div class="grid"></div></div></div>
+<div class="meter"><div id="m"></div></div>
+<button class="main" id="btn" type="button"><span>Enable shake</span></button>
+<button class="ghost" id="fallback" type="button">Can't shake? Tap here</button>
+<button class="ghost" id="reset" type="button" hidden>Try again</button>
+<p class="log" id="log"></p>
+<script>(function(){var c=["#ff6b6b","#ffa94d","#ffd43b","#69db7c","#38d9a9","#4dabf7","#9775fa","#f783ac"];document.querySelectorAll(".grid").forEach(function(g){var h="";for(var i=0;i<20;i++)h+="<i style=\"--c:"+c[i%8]+"\"></i>";g.innerHTML=h;});})();</script>
+<script>
+(function(){
+var stage=document.getElementById('stage'),m=document.getElementById('m'),log=document.getElementById('log'),btn=document.getElementById('btn'),
+ fb=document.getElementById('fallback'),reset=document.getElementById('reset'),t=document.getElementById('t'),s=document.getElementById('s');
+var on=false,done=false,energy=0,last=null,lastT=0,THRESH=18,NEED=60;
+function vib(x){try{navigator.vibrate&&navigator.vibrate(x);}catch(e){}}
+function handler(e){
+ if(done)return;var a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+ var now=performance.now(),cur={x:a.x,y:a.y,z:a.z};
+ if(last){var d=Math.abs(cur.x-last.x)+Math.abs(cur.y-last.y)+Math.abs(cur.z-last.z);
+  if(d>THRESH){energy+=d*0.6;stage.classList.add('shaking');lastT=now;}
+ }
+ last=cur;energy=Math.max(0,energy-0.8);m.style.width=Math.min(100,energy/NEED*100)+'%';
+ if(now-lastT>150)stage.classList.remove('shaking');
+ if(energy>=NEED)finish('devicemotion');}
+function finish(how){if(done)return;done=true;stage.classList.remove('shaking');stage.classList.add('done');vib([40,40,80]);
+ t.textContent='New phone. Same memories.';s.textContent='Everything came with you.';btn.hidden=true;fb.hidden=true;reset.hidden=false;m.style.width='100%';log('Switched via: '+how);}
+btn.addEventListener('click',function(){
+ function start(){window.addEventListener('devicemotion',handler);on=true;btn.hidden=true;s.textContent='Now shake it!';log('Listening for motion...');
+  setTimeout(function(){if(!done&&energy===0)log('No motion data yet - try the tap button below');},4000);}
+ if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+  DeviceMotionEvent.requestPermission().then(function(r){if(r==='granted')start();else log('Motion permission denied');}).catch(function(){log('Motion permission error');});
+ }else if(typeof DeviceMotionEvent!=='undefined'){start();}else{log('Motion sensor not available');}
+});
+fb.addEventListener('click',function(){finish('button');});
+reset.addEventListener('click',function(){done=false;energy=0;last=null;stage.classList.remove('done');m.style.width='0';reset.hidden=true;fb.hidden=false;
+ btn.hidden=on;t.textContent='Shake to switch.';s.textContent=on?'Now shake it!':'Tap the button, then shake your phone.';log('');});
+})();
+</script></body></html>

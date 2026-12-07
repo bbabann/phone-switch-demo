@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css"><title>Hold to switch</title>
+<style>.phone{transition:opacity .4s,transform .4s}.stage.done .old{opacity:0;transform:scale(.95)}.stage.done .new{opacity:1}.stage.go{animation:pulse .12s infinite alternate}@keyframes pulse{to{transform:translateX(2px)}}</style></head><body>
+<a class="back" href="menu.html">&larr; All demos</a>
+<div><h1 id="t">Hold to switch.</h1><p class="sub" id="s">Press and hold the button. Don't let go.</p></div>
+<div class="stage" id="stage"><div class="phone old" id="old"><span class="badge">Storage full</span><div class="grid"></div></div><div class="phone new" id="new"><span class="badge">Everything is here</span><div class="grid"></div></div></div>
+<div class="stats" id="stats">Photos <b id="p">0</b> &middot; Contacts <b id="c">0</b> &middot; Apps <b id="a">0</b></div>
+<button class="main" id="btn" type="button"><div class="fill" id="fill"></div><span id="bl">Hold to switch</span></button>
+<button class="ghost" id="reset" type="button" hidden>Try again</button>
+<p class="log" id="log"></p>
+<script>(function(){var c=["#ff6b6b","#ffa94d","#ffd43b","#69db7c","#38d9a9","#4dabf7","#9775fa","#f783ac"];document.querySelectorAll(".grid").forEach(function(g){var h="";for(var i=0;i<20;i++)h+="<i style=\"--c:"+c[i%8]+"\"></i>";g.innerHTML=h;});})();</script>
+<script>
+(function(){
+var T=2200,max={p:3482,c:612,a:87},start=0,raf=0,done=false;
+var btn=document.getElementById('btn'),fill=document.getElementById('fill'),stage=document.getElementById('stage'),
+ p=document.getElementById('p'),c=document.getElementById('c'),a=document.getElementById('a'),log=document.getElementById('log'),
+ t=document.getElementById('t'),s=document.getElementById('s'),bl=document.getElementById('bl'),reset=document.getElementById('reset');
+var ac=null;
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();
+ o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function vib(x){try{navigator.vibrate&&navigator.vibrate(x);}catch(e){}}
+function paint(r){fill.style.width=(r*100)+'%';p.textContent=Math.round(max.p*r).toLocaleString();c.textContent=Math.round(max.c*r);a.textContent=Math.round(max.a*r);}
+function tick(){var r=Math.min(1,(performance.now()-start)/T);paint(r);if(r>=1){finish();return;}raf=requestAnimationFrame(tick);}
+function down(e){if(done)return;e.preventDefault();start=performance.now();stage.classList.add('go');beep(440,.08);vib(20);raf=requestAnimationFrame(tick);log('Holding...');}
+function up(){if(done)return;cancelAnimationFrame(raf);stage.classList.remove('go');paint(0);if(start)log('Let go too early - hold the whole time');start=0;}
+function finish(){done=true;stage.classList.remove('go');stage.classList.add('done');vib([40,40,80]);beep(660,.12);setTimeout(function(){beep(880,.18)},130);
+ t.textContent='New phone. Same memories.';s.textContent='Everything came with you.';btn.hidden=true;reset.hidden=false;log('Switched via: hold ('+T+' ms)');}
+btn.addEventListener('touchstart',down,{passive:false});btn.addEventListener('touchend',up);btn.addEventListener('touchcancel',up);
+btn.addEventListener('mousedown',down);window.addEventListener('mouseup',up);
+btn.addEventListener('contextmenu',function(e){e.preventDefault();});
+reset.addEventListener('click',function(){done=false;start=0;stage.classList.remove('done');paint(0);btn.hidden=false;reset.hidden=true;
+ t.textContent='Hold to switch.';s.textContent="Press and hold the button. Don't let go.";log('');});
+})();
+</script></body></html>

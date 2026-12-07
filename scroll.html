@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="shared.css"><title>Scroll to switch</title>
+<style>html,body{height:auto}body{display:block;overflow:auto;padding:0;user-select:auto;-webkit-user-select:auto}
+.wrap{height:320vh;position:relative}
+.sticky{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 16px}
+.stage{will-change:transform}.bar{width:200px;height:4px;border-radius:9px;background:#22222c;overflow:hidden}.bar div{height:100%;width:0;background:var(--acc)}
+.hint{color:var(--mut);font-size:13px}</style></head><body>
+<a class="back" href="menu.html">&larr; All demos</a>
+<div class="wrap" id="wrap"><div class="sticky">
+<div><h1 id="t">Keep scrolling.</h1><p class="sub" id="s">Scroll down and watch your phone.</p></div>
+<div class="stage" id="stage"><div class="phone old" id="old"><span class="badge">Storage full</span><div class="grid"></div></div><div class="phone new" id="new"><span class="badge">Everything is here</span><div class="grid"></div></div></div>
+<div class="stats" id="stats">Photos <b id="p">0</b> &middot; Contacts <b id="c">0</b> &middot; Apps <b id="a">0</b></div>
+<div class="bar"><div id="bar"></div></div>
+<p class="hint" id="hint">&darr; Scroll</p>
+<p class="log" id="log"></p>
+</div></div>
+<script>(function(){var c=["#ff6b6b","#ffa94d","#ffd43b","#69db7c","#38d9a9","#4dabf7","#9775fa","#f783ac"];document.querySelectorAll(".grid").forEach(function(g){var h="";for(var i=0;i<20;i++)h+="<i style=\"--c:"+c[i%8]+"\"></i>";g.innerHTML=h;});})();</script>
+<script>
+(function(){
+var wrap=document.getElementById('wrap'),old=document.getElementById('old'),nw=document.getElementById('new'),stage=document.getElementById('stage'),
+ bar=document.getElementById('bar'),p=document.getElementById('p'),c=document.getElementById('c'),a=document.getElementById('a'),
+ t=document.getElementById('t'),s=document.getElementById('s'),hint=document.getElementById('hint'),log=document.getElementById('log');
+function upd(){
+ var total=wrap.offsetHeight-window.innerHeight,r=Math.max(0,Math.min(1,window.scrollY/total));
+ var e=r<.15?0:r>.85?1:(r-.15)/.7;
+ old.style.opacity=1-e;nw.style.opacity=e;old.style.transform='scale('+(1-e*.05)+') rotate('+(-2*(1-e))+'deg)';nw.style.transform='scale('+(.95+e*.05)+')';
+ stage.style.transform='translateY('+(-20*e)+'px)';
+ bar.style.width=(e*100)+'%';p.textContent=Math.round(3482*e).toLocaleString();c.textContent=Math.round(612*e);a.textContent=Math.round(87*e);
+ if(e>=1){t.textContent='New phone. Same memories.';s.textContent='Everything came with you.';hint.style.display='none';log('Switched via: scroll');}
+ else{t.textContent='Keep scrolling.';s.textContent='Scroll down and watch your phone.';hint.style.display='';log('');}
+}
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);upd();
+})();
+</script></body></html>
